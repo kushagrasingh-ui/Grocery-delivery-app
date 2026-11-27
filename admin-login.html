@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b5831">
+  <title>Admin Login | SabziBazzar</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body class="admin-login-page">
+  <main class="admin-login-layout">
+    <section class="admin-login-brand-panel">
+      <a href="/" class="brand admin-brand">
+        <span class="brand-icon">K</span>
+        <span>Sabzi<span class="brand-accent">Bazzar</span></span>
+      </a>
+
+      <div class="admin-brand-content">
+        <span class="admin-label">ADMINISTRATION</span>
+        <h1>Your store.<br>Your control.</h1>
+        <p>Manage products, monitor orders and keep your grocery store running smoothly.</p>
+
+        <div class="admin-feature-list">
+          <div><span>✓</span> Product management</div>
+          <div><span>✓</span> Order management</div>
+          <div><span>✓</span> Secure admin access</div>
+        </div>
+      </div>
+
+      <p class="admin-brand-footer">SabziBazzar · Store Management</p>
+      <div class="admin-decoration admin-decoration-one"></div>
+      <div class="admin-decoration admin-decoration-two"></div>
+    </section>
+
+    <section class="admin-login-form-panel">
+      <div class="admin-login-form-wrap">
+        <a href="/" class="admin-back-link">← Back to store</a>
+
+        <div class="admin-login-icon" aria-hidden="true">⌑</div>
+
+        <span class="eyebrow">RESTRICTED ACCESS</span>
+        <h2>Admin sign in</h2>
+        <p class="admin-login-description">
+          Enter your authorized administrator credentials to access the dashboard.
+        </p>
+
+        <form id="adminLoginForm">
+          <div class="form-field">
+            <label for="adminEmail">Admin email</label>
+            <input
+              id="adminEmail"
+              name="email"
+              type="email"
+              autocomplete="username"
+              placeholder="admin@example.com"
+              required
+              maxlength="254"
+            >
+          </div>
+
+          <div class="form-field">
+            <label for="adminPassword">Password</label>
+            <div class="admin-password-wrap">
+              <input
+                id="adminPassword"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+                minlength="6"
+                maxlength="128"
+              >
+              <button id="togglePassword" type="button" aria-label="Show password">Show</button>
+            </div>
+          </div>
+
+<div style="display:flex;justify-content:flex-end;margin:-8px 0 16px">
+  <button
+    id="forgotPasswordButton"
+    type="button"
+    style="border:0;background:transparent;color:#137a45;font-size:12px;font-weight:700;cursor:pointer"
+  >
+    Forgot Password?
+  </button>
+</div>
+
+          <p id="adminLoginMessage" class="admin-login-message" role="status" aria-live="polite"></p>
+
+          <button id="adminLoginButton" class="primary-button admin-login-submit" type="submit">
+            Sign in to dashboard <span>→</span>
+          </button>
+        </form>
+
+        <div class="admin-security-note">
+          <span aria-hidden="true">🔒</span>
+          <p>Protected access. Only accounts authorized as administrators can enter the dashboard.</p>
+        </div>
+
+        <p class="admin-login-credit">Made with care by Kushagra Singh</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const form = document.getElementById("adminLoginForm");
+    const emailInput = document.getElementById("adminEmail");
+    const passwordInput = document.getElementById("adminPassword");
+    const submitButton = document.getElementById("adminLoginButton");
+    const message = document.getElementById("adminLoginMessage");
+    const togglePassword = document.getElementById("togglePassword");
+
+    togglePassword.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+      passwordInput.type = showing ? "password" : "text";
+      togglePassword.textContent = showing ? "Show" : "Hide";
+      togglePassword.setAttribute(
+        "aria-label",
+        showing ? "Show password" : "Hide password"
+      );
+    });
+
+document.getElementById("forgotPasswordButton").addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+
+  if (!email) {
+    message.className = "admin-login-message error";
+    message.textContent = "Pehle apna registered admin email enter karo.";
+    emailInput.focus();
+    return;
+  }
+
+  message.className = "admin-login-message";
+  message.textContent = "Sending reset link...";
+  submitButton.disabled = true;
+
+  try {
+    const response = await fetch("/api/admin/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to send reset link.");
+    }
+
+    message.textContent = data.message;
+  } catch (error) {
+    message.className = "admin-login-message error";
+    message.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (submitButton.disabled) return;
+
+      message.textContent = "";
+      message.className = "admin-login-message";
+      submitButton.disabled = true;
+      submitButton.textContent = "Verifying credentials...";
+
+      try {
+        const response = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email: emailInput.value.trim(),
+            password: passwordInput.value
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || data.message || "Unable to sign in. Check your credentials."
+          );
+        }
+
+        if (!data.token || !data.user || data.user.role !== "admin") {
+          throw new Error("This account does not have an authorized admin session.");
+        }
+
+        sessionStorage.setItem("kb_admin_token", data.token);
+        sessionStorage.setItem("kb_admin_user", JSON.stringify(data.user));
+
+        window.location.href = "/admin.html";
+      } catch (error) {
+        message.textContent = error.message;
+        message.classList.add("error");
+        submitButton.disabled = false;
+        submitButton.innerHTML = 'Sign in to dashboard <span>→</span>';
+      }
+    });
+  </script>
+</body>
+</html>
